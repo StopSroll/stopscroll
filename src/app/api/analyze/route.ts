@@ -1,6 +1,7 @@
 import { NextRequest } from "next/server";
 import { createServerSupabaseClient } from "@/lib/supabase-server";
 import { GoogleGenerativeAI } from "@google/generative-ai";
+import crypto from "crypto";
 
 // --- Types ---
 interface AnalysisResults {
@@ -26,8 +27,18 @@ interface AnalysisResults {
   improvements: string[];
 }
 
+// --- Cache Configuration ---
+const neuroScoreCache = new Map<string, number>();
+const MAX_CACHE_SIZE = 1000;
+
 // --- HuggingFace CLIP Neuro-Score ---
 async function getNeuroScore(base64Image: string): Promise<number> {
+  const hash = crypto.createHash("sha256").update(base64Image).digest("hex");
+
+  if (neuroScoreCache.has(hash)) {
+    return neuroScoreCache.get(hash)!;
+  }
+
   const HF_API_KEY = process.env.HUGGINGFACE_API_KEY;
   if (!HF_API_KEY) throw new Error("HUGGINGFACE_API_KEY not set");
 
@@ -83,7 +94,15 @@ async function getNeuroScore(base64Image: string): Promise<number> {
         .reduce((sum: number, d: { score: number }) => sum + d.score, 0);
 
       const score = Math.round(positive * 100);
-      return Math.min(100, Math.max(0, score));
+      const finalScore = Math.min(100, Math.max(0, score));
+
+      if (neuroScoreCache.size >= MAX_CACHE_SIZE) {
+        const firstKey = neuroScoreCache.keys().next().value;
+        if (firstKey) neuroScoreCache.delete(firstKey);
+      }
+      neuroScoreCache.set(hash, finalScore);
+
+      return finalScore;
     }
 
     return -1;
