@@ -70,7 +70,7 @@ CREATE POLICY "Users can view own analyses"
 
 CREATE POLICY "Users can insert own analyses"
   ON public.analyses FOR INSERT
-  WITH CHECK (auth.uid() = user_id);
+  WITH CHECK (auth.uid() = user_id AND credits_used > 0);
 
 -- 5. Create indexes for performance
 CREATE INDEX IF NOT EXISTS idx_analyses_user_id ON public.analyses(user_id);
