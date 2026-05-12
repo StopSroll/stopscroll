@@ -238,6 +238,24 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    const allowedMimeTypes = ["image/jpeg", "image/png", "image/webp"];
+    if (mimeType && !allowedMimeTypes.includes(mimeType)) {
+      return Response.json(
+        { error: "Invalid image type. Only JPG, PNG, and WebP are allowed." },
+        { status: 400 },
+      );
+    }
+
+    // Max 10MB upload. Base64 encoding inflates by ~33%.
+    // 10MB = 10 * 1024 * 1024 bytes ≈ 10,485,760 bytes.
+    // In Base64: 10,485,760 * 1.34 ≈ 14,000,000 characters.
+    if (image.length > 15_000_000) {
+      return Response.json(
+        { error: "Image exceeds 10MB size limit." },
+        { status: 413 },
+      );
+    }
+
     // 4. Run AI pipeline in parallel
     const [neuroScore, geminiResult] = await Promise.all([
       getNeuroScore(image),
