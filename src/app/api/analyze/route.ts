@@ -62,7 +62,6 @@ async function getNeuroScore(base64Image: string): Promise<number> {
 
     if (!response.ok) {
       // If CLIP model is loading or unavailable, fallback to Gemini estimate
-      console.warn("HuggingFace CLIP unavailable, using fallback");
       return -1; // Signal to use Gemini fallback
     }
 
@@ -87,8 +86,7 @@ async function getNeuroScore(base64Image: string): Promise<number> {
     }
 
     return -1;
-  } catch (error) {
-    console.error("HuggingFace error:", error);
+  } catch {
     return -1;
   }
 }
@@ -154,7 +152,6 @@ Be honest but constructive. Score rigorously — most average content scores 40-
 
   for (const modelName of modelNames) {
     try {
-      console.log(`Trying Gemini model: ${modelName}`);
       const model = genAI.getGenerativeModel({ model: modelName });
 
       const result = await model.generateContent([
@@ -181,7 +178,6 @@ Be honest but constructive. Score rigorously — most average content scores 40-
         errMsg.includes("quota") ||
         errMsg.includes("Too Many Requests")
       ) {
-        console.warn(`Rate limited on ${modelName}, trying next model...`);
         continue;
       }
 
@@ -189,7 +185,7 @@ Be honest but constructive. Score rigorously — most average content scores 40-
     }
   }
 
-  throw new Error("RATE_LIMITED");
+  throw lastError || new Error("RATE_LIMITED");
 }
 
 // --- API Route ---
@@ -284,8 +280,6 @@ export async function POST(request: NextRequest) {
       creditsRemaining: profile.credits - 1,
     });
   } catch (error) {
-    console.error("Analysis error:", error);
-
     const errMsg = String(error);
 
     if (
