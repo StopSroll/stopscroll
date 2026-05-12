@@ -119,35 +119,36 @@ async function getGeminiAnalysis(
       ? `The CLIP neural embedding model scored this image ${neuroScoreHint}/100 for attention-grabbing potential.`
       : `Please also estimate a neuro_score (0-100) for how attention-grabbing this image is visually.`;
 
-  const prompt = `You are an expert social media content analyst specializing in viral content psychology.
+  const prompt = `You are an expert social media content analyst specializing in viral content psychology across all genres (e.g., news, tips and tricks, entertainment, memes, stories, tutorials).
 
 Analyze this image as a ${platform} content piece (thumbnail/post/banner). ${neuroContext}
+Keep in mind that the criteria for "viral" varies by genre (e.g., news relies on urgency/impact, tips rely on utility/clarity, memes rely on relatability/humor).
 
 Return ONLY valid JSON with this exact structure (no markdown, no code fences):
 {
   ${neuroScoreHint < 0 ? '"neuroScoreFallback": <number 0-100>,' : ""}
   "emotionalValence": {
-    "primary": "<dominant emotion: curiosity, awe, urgency, fear, joy, surprise, desire, outrage>",
+    "primary": "<dominant emotion: curiosity, awe, urgency, fear, joy, surprise, desire, outrage, amusement, empathy>",
     "intensity": <number 0-100>,
-    "description": "<1-2 sentences on why this emotion is triggered>"
+    "description": "<1-2 sentences on why this emotion is triggered and how it suits the likely content genre>"
   },
   "curiosityGap": {
     "score": <number 0-100>,
-    "description": "<1-2 sentences on whether the image creates an information gap that compels clicking>"
+    "description": "<1-2 sentences on whether the image creates an information gap, offers high utility, or sparks immediate interest that compels engagement>"
   },
   "readability": {
     "score": <number 0-100>,
-    "description": "<1-2 sentences on text clarity, visual hierarchy, and scanability>"
+    "description": "<1-2 sentences on text clarity, visual hierarchy, scanability, and overall cognitive load>"
   },
   "contrastPotential": {
     "score": <number 0-100>,
-    "description": "<1-2 sentences on how well this would stand out in a ${platform} feed against typical content>"
+    "description": "<1-2 sentences on how well this would stand out in a ${platform} feed against typical content of its genre>"
   },
-  "overallVerdict": "<2-3 sentence overall assessment of scroll-stopping potential>",
+  "overallVerdict": "<2-3 sentence overall assessment of scroll-stopping potential, taking the specific content type into account>",
   "improvements": ["<specific actionable tip 1>", "<specific actionable tip 2>", "<specific actionable tip 3>"]
 }
 
-Be honest but constructive. Score rigorously — most average content scores 40-60. Only truly exceptional content scores 80+.`;
+Be honest but constructive. Score rigorously — most average content scores 40-60. Only truly exceptional content scores 80+. Adapt your advice to the specific genre you identify in the image.`;
 
   let lastError: Error | null = null;
 
